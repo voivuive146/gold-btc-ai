@@ -1,0 +1,9 @@
+{
+  "name": "GOLD & BTC AI",
+  "short_name": "GOLD BTC AI",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#11151c",
+  "description": "Trợ lý phân tích kỹ thuật vàng và Bitcoin"
+}

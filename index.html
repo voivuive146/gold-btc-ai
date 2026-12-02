@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11151c">
+<link rel="manifest" href="manifest.webmanifest">
+<title>GOLD & BTC AI</title>
+<script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#171e28;--muted:#9aa7b6;--gold:#d7aa4b;--green:#26c281;--red:#ef6464;--line:#2a3542}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f6f8;font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;background:#111720;position:sticky;top:0;z-index:3;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:.5px}.brand span{color:var(--gold)}.pill{font-size:11px;border:1px solid #4b5664;padding:4px 8px;border-radius:20px;color:var(--muted)}
+main{max-width:760px;margin:auto;padding:12px;display:grid;gap:12px}
+.tabs,.controls,.timeframes{display:flex;gap:7px;flex-wrap:wrap}
+button,select{background:#202a36;color:#eef2f6;border:1px solid #344253;border-radius:9px;padding:9px 12px;font-size:13px}
+button.active{background:#6e5525;border-color:var(--gold);color:#fff}
+button:focus,select:focus{outline:1px solid var(--gold)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.instrument{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.price{font-size:25px;font-weight:750;font-variant-numeric:tabular-nums}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+#chart{height:310px;width:100%;margin-top:10px}
+.signal{font-size:27px;font-weight:850;letter-spacing:1px}.wait{color:var(--gold)}.buy{color:var(--green)}.sell{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.metric{background:#111821;border-radius:10px;padding:10px}.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.metric b{font-size:15px}
+.note{color:var(--muted);font-size:12px;line-height:1.45}
+.status{font-size:11px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#657386;margin-right:5px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+input{width:100%;background:#111821;border:1px solid #344253;border-radius:8px;padding:9px;color:#fff}
+footer{text-align:center;color:#738091;font-size:11px;padding:4px 12px 20px}
+@media(min-width:650px){#chart{height:390px}.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="brand">GOLD <span>&</span> BTC AI</div><div class="pill">BẢN THỬ NGHIỆM · CHỈ BÁO</div></header>
+<main>
+  <div class="tabs">
+    <button id="goldTab">VÀNG · XAUUSD</button>
+    <button id="btcTab" class="active">BITCOIN · BTCUSDT</button>
+  </div>
+  <section class="panel">
+    <div class="instrument">
+      <div><div id="symbol" style="font-weight:750">BTCUSDT · BINANCE SPOT</div><div class="sub" id="source">Dữ liệu thị trường công khai</div></div>
+      <div style="text-align:right"><div class="price" id="price">Đang tải…</div><div class="status" id="connection"><span class="dot"></span>Đang kết nối</div></div>
+    </div>
+    <div class="controls" style="margin-top:12px">
+      <button id="spot" class="active">Spot</button><button id="futures">Futures</button>
+      <select id="market"><option value="BTCUSDT">BTCUSDT</option></select>
+    </div>
+    <div class="timeframes" style="margin-top:9px">
+      <button data-tf="1m">M1</button><button data-tf="5m" class="active">M5</button><button data-tf="15m">M15</button><button data-tf="1h">H1</button><button data-tf="4h">H4</button>
+    </div>
+    <div id="chart"></div>
+    <div class="row"><span class="status" id="chartStatus">Đang tải nến…</span><span class="status">Biểu đồ nến trực tiếp</span></div>
+  </section>
+  <section class="panel">
+    <div class="row"><div style="font-weight:750">PHÂN TÍCH TÍN HIỆU</div><span class="pill" id="signalTf">M5</span></div>
+    <div class="signal wait" id="signal" style="margin-top:8px">WAIT · CHỜ</div>
+    <div class="note" id="reason">Đang chờ đủ dữ liệu nến đóng để tính chỉ báo. Không dùng nến đang chạy để xác nhận tín hiệu.</div>
+    <div class="grid">
+      <div class="metric"><small>EMA 20 / 50</small><b id="ema">--</b></div>
+      <div class="metric"><small>RSI 14</small><b id="rsi">--</b></div>
+      <div class="metric"><small>MACD</small><b id="macd">--</b></div>
+      <div class="metric"><small>ATR 14</small><b id="atr">--</b></div>
+    </div>
+    <div class="grid">
+      <div class="metric"><small>ENTRY tham khảo</small><b id="entry">--</b></div>
+      <div class="metric"><small>STOP LOSS</small><b id="sl">--</b></div>
+      <div class="metric"><small>TAKE PROFIT 1</small><b id="tp">--</b></div>
+      <div class="metric"><small>RỦI RO TỐI ĐA</small><b>1% vốn</b></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div style="font-weight:750;margin-bottom:10px">CÀI ĐẶT CẢNH BÁO</div>
+    <div class="grid" style="margin-top:0">
+      <div><label>Số dư tài khoản (USD)</label><input id="balance" type="number" min="0" step="0.01" placeholder="Nhập số dư"></div>
+      <div><label>Rủi ro mỗi lệnh</label><input value="1%" disabled></div>
+    </div>
+    <div class="row" style="margin-top:12px"><span class="note">Thông báo khi tín hiệu đổi từ WAIT sang BUY/SELL</span><button id="notify">Bật thông báo</button></div>
+    <div class="note" id="riskAmount" style="margin-top:8px">Mức lỗ tối đa sẽ được tính khi bạn nhập số dư. Khối lượng lot cần thông số hợp đồng và giá trị pip chính xác của broker.</div>
+  </section>
+  <section class="panel">
+    <div style="font-weight:750;margin-bottom:6px">TRẠNG THÁI KẾT NỐI</div>
+    <div class="note" id="goldInfo">Vàng XAUUSD: chưa kết nối. Cần tích hợp Exness API được cấp quyền hoặc nguồn dữ liệu XAUUSD được cấp phép. Không lấy giá BTC thay cho giá vàng.</div>
+    <div class="note" style="margin-top:8px" id="tvInfo">TradingView: bản này dùng biểu đồ Lightweight Charts với dữ liệu Binance. Không giả lập rằng đây là feed TradingView.</div>
+  </section>
+</main>
+<footer>GOLD & BTC AI · Prototype · Không phải khuyến nghị đầu tư · Kiểm thử trước khi dùng tiền thật</footer>
+<script>
+const $=id=>document.getElementById(id);
+let marketType='spot', tf='5m', asset='btc', ws=null, chart=null, candleSeries=null, candles=[], lastSignal='WAIT', notifyEnabled=false;
+const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function setConnection(ok,msg){$('connection').innerHTML=`<span class="dot ${ok?'ok':'bad'}"></span>${msg}`}
+function initChart(){
+  chart=LightweightCharts.createChart($('chart'),{layout:{background:{type:'solid',color:'#171e28'},textColor:'#aeb8c5'},grid:{vertLines:{color:'#222d39'},horzLines:{color:'#222d39'}},rightPriceScale:{borderColor:'#344253'},timeScale:{borderColor:'#344253',timeVisible:true,secondsVisible:false},crosshair:{mode:0}});
+  candleSeries=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#26c281',downColor:'#ef6464',borderUpColor:'#26c281',borderDownColor:'#ef6464',wickUpColor:'#26c281',wickDownColor:'#ef6464'});
+  new ResizeObserver(()=>chart.applyOptions({width:$('chart').clientWidth})).observe($('chart'));
+}
+function restBase(){return marketType==='spot'?'https://api.binance.com':'https://fapi.binance.com'}
+function wsBase(){return marketType==='spot'?'wss://stream.binance.com:9443/ws/':'wss://fstream.binance.com/ws/'}
+function interval(){return tf}
+async function loadCandles(){
+  $('chartStatus').textContent='Đang tải dữ liệu nến…';
+  try{
+    const url=`${restBase()}/${marketType==='spot'?'api/v3':'fapi/v1'}/klines?symbol=BTCUSDT&interval=${interval()}&limit=300`;
+    const r=await fetch(url); if(!r.ok) throw new Error('HTTP '+r.status);
+    const raw=await r.json();
+    candles=raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]}));
+    candleSeries.setData(candles); chart.timeScale().fitContent();
+    $('chartStatus').textContent=`Đã tải ${candles.length} nến · ${marketType.toUpperCase()} · ${tf.toUpperCase()}`;
+    updateAnalysis();
+  }catch(e){$('chartStatus').textContent='Không tải được dữ liệu: '+e.message;setConnection(false,'Lỗi dữ liệu')}
+}
+function connectWS(){
+  if(ws){ws.onclose=null;ws.close();ws=null}
+  const stream=`btcusdt@kline_${tf}`;
+  ws=new WebSocket(wsBase()+stream);
+  ws.onopen=()=>setConnection(true,marketType.toUpperCase()+' trực tuyến');
+  ws.onerror=()=>setConnection(false,'Lỗi kết nối');
+  ws.onclose=()=>{setConnection(false,'Mất kết nối · thử tải lại');};
+  ws.onmessage=e=>{
+    const d=JSON.parse(e.data),k=d.k;
+    const c={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c};
+    const i=candles.findIndex(x=>x.time===c.time);
+    if(i>=0)candles[i]=c;else candles.push(c);
+    if(candles.length>500)candles=candles.slice(-500);
+    candleSeries.update(c);$('price').textContent=fmt(c.close);
+    if(k.x)updateAnalysis();
+  };
+}
+function ema(values,period){
+  if(values.length<period)return null;
+  const a=2/(period+1);let v=values.slice(0,period).reduce((s,x)=>s+x,0)/period;
+  for(let i=period;i<values.length;i++)v=values[i]*a+v*(1-a);
+  return v;
+}
+function rsi(values,p=14){
+  if(values.length<=p)return null;let up=0,dn=0;
+  for(let i=values.length-p;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)up+=d;else dn-=d}
+  if(dn===0)return 100;return 100-100/(1+(up/p)/(dn/p));
+}
+function atr(cs,p=14){
+ if(cs.length<=p)return null;let sum=0;
+ for(let i=cs.length-p;i<cs.length;i++){let x=cs[i],prev=cs[i-1].close;sum+=Math.max(x.high-x.low,Math.abs(x.high-prev),Math.abs(x.low-prev))}
+ return sum/p;
+}
+function updateAnalysis(){
+ if(candles.length<60)return;
+ const cs=candles.slice(0,-1),cl=cs.map(x=>x.close),last=cs[cs.length-1],e20=ema(cl,20),e50=ema(cl,50),rv=rsi(cl),av=atr(cs);
+ const macdLine=ema(cl,12)-ema(cl,26);
+ $('ema').textContent=`${fmt(e20)} / ${fmt(e50)}`;$('rsi').textContent=rv.toFixed(1);$('macd').textContent=macdLine.toFixed(2);$('atr').textContent=av.toFixed(2);
+ let sig='WAIT',why='Chưa đủ điều kiện đồng thuận.';
+ if(e20>e50 && last.close>e20 && rv>=52 && rv<=70 && macdLine>0){sig='BUY';why='EMA20 trên EMA50, giá đóng trên EMA20, RSI và MACD cùng ủng hộ đà tăng.'}
+ if(e20<e50 && last.close<e20 && rv<=48 && rv>=30 && macdLine<0){sig='SELL';why='EMA20 dưới EMA50, giá đóng dưới EMA20, RSI và MACD cùng ủng hộ đà giảm.'}
+ $('signal').textContent=sig==='WAIT'?'WAIT · CHỜ':sig;$('signal').className='signal '+(sig==='BUY'?'buy':sig==='SELL'?'sell':'wait');
+ $('reason').textContent=why+' Tín hiệu này là bộ lọc kỹ thuật thử nghiệm, chưa được kiểm chứng lợi nhuận.';
+ $('entry').textContent=fmt(last.close);
+ const stop= sig==='BUY'?last.close-av*1.2:sig==='SELL'?last.close+av*1.2:null;
+ $('sl').textContent=stop?fmt(stop):'--';$('tp').textContent=stop?fmt(sig==='BUY'?last.close+(last.close-stop)*2:last.close-(stop-last.close)*2):'--';
+ if(sig!=='WAIT'&&sig!==lastSignal&&notifyEnabled&&Notification.permission==='granted')new Notification('GOLD & BTC AI · '+sig,{body:'BTCUSDT '+tf.toUpperCase()+' · '+why});
+ lastSignal=sig;
+}
+$('spot').onclick=()=>switchMarket('spot');$('futures').onclick=()=>switchMarket('futures');
+function switchMarket(m){marketType=m;$('spot').classList.toggle('active',m==='spot');$('futures').classList.toggle('active',m==='futures');$('symbol').textContent='BTCUSDT · BINANCE '+m.toUpperCase();$('source').textContent=m==='spot'?'Spot market data':'USD-M perpetual futures market data';lastSignal='WAIT';loadCandles().then(connectWS)}
+document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{tf=b.dataset.tf;document.querySelectorAll('[data-tf]').forEach(x=>x.classList.toggle('active',x===b));$('signalTf').textContent=tf.toUpperCase();lastSignal='WAIT';loadCandles().then(connectWS)});
+$('btcTab').onclick=()=>{asset='btc';$('btcTab').classList.add('active');$('goldTab').classList.remove('active');$('symbol').textContent='BTCUSDT · BINANCE '+marketType.toUpperCase();$('goldInfo').textContent='Vàng XAUUSD: chưa kết nối. Cần tích hợp Exness API được cấp quyền hoặc nguồn dữ liệu XAUUSD được cấp phép.';};
+$('goldTab').onclick=()=>{asset='gold';$('goldTab').classList.add('active');$('btcTab').classList.remove('active');$('symbol').textContent='XAUUSD · CHƯA KẾT NỐI';$('price').textContent='--';setConnection(false,'Chưa có feed XAUUSD');$('chartStatus').textContent='Chờ tích hợp dữ liệu Exness';candleSeries.setData([]);$('signal').textContent='WAIT · CHƯA KẾT NỐI';$('reason').textContent='Cần quyền truy cập Exness API hoặc nhà cung cấp dữ liệu XAUUSD. Không tạo tín hiệu khi thiếu giá.';};
+$('notify').onclick=async()=>{if(!('Notification'in window)){alert('Trình duyệt này không hỗ trợ thông báo.');return}let p=await Notification.requestPermission();notifyEnabled=p==='granted';$('notify').textContent=notifyEnabled?'Đã bật thông báo':'Chưa cấp quyền'};
+$('balance').oninput=()=>{let v=+$('balance').value;$('riskAmount').textContent=v>0?`Rủi ro tối đa 1%: ${fmt(v*.01)} USD mỗi lệnh. Lot chỉ tính được khi có contract size, tick value và quy tắc symbol của broker.`:'Mức lỗ tối đa sẽ được tính khi bạn nhập số dư.'};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+initChart();loadCandles().then(connectWS);
+</script>
+</body></html>
